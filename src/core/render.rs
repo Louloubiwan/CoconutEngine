@@ -52,6 +52,7 @@ impl State {
                 },
                 memory_hints: Default::default(),
                 trace: wgpu::Trace::Off,
+                default_queue: wgpu::QueueDescriptor::default(),
             }).await?;
 
 
@@ -61,7 +62,7 @@ impl State {
         let surface_format = surface_caps
             .formats
             .iter()
-            .find(|f| f.is_srgb())
+            .find(|f| f.has_srgb_suffix())
             .copied()
             .unwrap_or(surface_caps.formats[0]);
 
@@ -101,6 +102,7 @@ impl State {
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
             color_space: wgpu::SurfaceColorSpace::Auto,
+       
          };
 
         let diffuse_bytes = include_bytes!("../assets/cat.jpeg"); // load texture
