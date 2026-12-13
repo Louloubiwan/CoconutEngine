@@ -227,13 +227,14 @@ impl State {
 
 // --------------INSTANCE---------------
      
-     const NUM_INSTANCES_PER_ROW: u32 = 2;
-     const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(NUM_INSTANCES_PER_ROW as f32 * 0.5, 0.0, NUM_INSTANCES_PER_ROW as f32 * 0.5);
+     const NUM_INSTANCES_X: u32 = 3;
+     const NUM_INSTANCE_Y: u32 = 2;
+     const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(NUM_INSTANCES_X as f32 * 0.5, 0.0, NUM_INSTANCES_X as f32 * 0.5);
 
 
  
-     let mut instances = (0..NUM_INSTANCES_PER_ROW).flat_map(|z| {
-        (0..NUM_INSTANCES_PER_ROW).map(move |x| {
+     let mut instances = (0..NUM_INSTANCES_X).flat_map(|z| {
+        (0..NUM_INSTANCE_Y).map(move |x| {
             let position = cgmath::Vector3 { x: x as f32, y: 0.0, z: z as f32 } - INSTANCE_DISPLACEMENT;
 
 
