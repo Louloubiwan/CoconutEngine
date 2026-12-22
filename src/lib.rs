@@ -8,6 +8,9 @@ pub mod core {
 
     #[path = "instance.rs"]
     pub mod instance;
+
+    #[path = "model.rs"]
+    pub mod model;
 }
 
 pub mod engine {
@@ -20,6 +23,8 @@ pub mod engine {
 }
 
 
+
+
 use std::sync::Arc;
 use winit::{
     application::ApplicationHandler,
@@ -30,7 +35,7 @@ use winit::{
 };
 
 use crate::core::instance::Instance;
-
+use crate::core::model::ModelVertex;
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;

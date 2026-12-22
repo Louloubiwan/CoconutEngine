@@ -12,7 +12,8 @@ pub struct InstanceRaw {
     model: [[f32; 4]; 4],
 }
 
-// NEW!
+
+
 impl Instance {
     pub(crate) fn to_raw(&self) -> InstanceRaw {
         InstanceRaw {
@@ -20,8 +21,6 @@ impl Instance {
         }
     }
 }
-
-
 
 
 impl InstanceRaw {

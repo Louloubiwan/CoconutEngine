@@ -2,8 +2,10 @@ use crate::State;
 
 use crate::core::vertex_buffer::*;
 use crate::core::instance::*;
+
 use crate::engine::texture::*;
 use crate::engine::camera::*;
+ 
 
 use std::sync::Arc;
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode, window::Window};
@@ -305,8 +307,8 @@ impl State {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[ Some(Vertex::desc()), Some(InstanceRaw::desc()),
-                ],
+                buffers: &[Some(Vertex::desc()), Some(InstanceRaw::desc())],
+                
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             
