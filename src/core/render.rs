@@ -16,6 +16,7 @@ use cgmath::prelude::*;
 
 
 
+
 impl State {
     pub async fn new(window: Arc<Window>) -> anyhow::Result<State> {
         let size = window.inner_size();
@@ -162,13 +163,14 @@ impl State {
 
         
 
-        let obj_model = ressources::load_model("cube.obj", Some("cat.jpeg"), &device, &queue, &texture_bind_group_layout).await?;
-        let model2 = ressources::load_model("cube.obj", None, &device, &queue, &texture_bind_group_layout).await?;
+        // -----------------MODEL-----------
+        //
+        //
 
 
-
-
-
+        let obj_model = ressources::load_model("cube.obj", Some("T_Asphalt1_BC.PNG"), &device, &queue, &texture_bind_group_layout).await?;
+       
+       
 
         // ------------------------------------------------
         // -------------CAMERA-----------
@@ -238,8 +240,8 @@ impl State {
      
 
     const SPACE_BETWEEN: f32 = 3.0;
-    const NUM_INSTANCES_X: u32 = 10;
-    const NUM_INSTANCE_Y: u32 = 2;
+    const NUM_INSTANCES_X: u32 = 3;
+    const NUM_INSTANCE_Y: u32 = 1;
 
     let instances = (0..NUM_INSTANCE_Y)
         .flat_map(|z| {
@@ -495,6 +497,7 @@ impl State {
             render_pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
             render_pass.set_pipeline(&self.render_pipeline);
             render_pass.draw_model_instanced(&self.obj_model, 0..self.instances.len() as u32, &self.camera_bind_group);
+             
 
 
 
