@@ -1,4 +1,5 @@
-use crate::State;
+// instance.rs
+
 
 pub struct Instance {
     pub position: cgmath::Vector3<f32>,

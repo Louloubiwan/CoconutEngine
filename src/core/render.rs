@@ -5,7 +5,9 @@ use crate::core::instance::*;
 
 use crate::engine::texture::*;
 use crate::engine::camera::*;
- 
+use crate::core::model::*;
+use crate::core::ressources;
+
 
 use std::sync::Arc;
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode, window::Window};
@@ -112,8 +114,6 @@ impl State {
 
 
 
-
-
         // ----------------- TEXTURE--------------------
      
         // define how it can be accessible by shaders
@@ -159,6 +159,12 @@ impl State {
         );
 
         let depth_texture = Texture::create_depth_texture(&device, &config, "depth_texture");
+
+        
+
+        let obj_model = ressources::load_model("cube.obj", &device, &queue, &texture_bind_group_layout)
+        .await
+        .unwrap();
 
 
 
@@ -229,30 +235,28 @@ impl State {
 
 // --------------INSTANCE---------------
      
-     const NUM_INSTANCES_X: u32 = 3;
-     const NUM_INSTANCE_Y: u32 = 2;
+     const NUM_INSTANCES_X: f32 = 3.0;
+     const NUM_INSTANCE_Y: i32 = 2;
      const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(NUM_INSTANCES_X as f32 * 0.5, 0.0, NUM_INSTANCES_X as f32 * 0.5);
 
 
  
-     let mut instances = (0..NUM_INSTANCES_X).flat_map(|z| {
+    
+    const SPACE_BETWEEN: f32 = 3.0;
+    let instances = (0..NUM_INSTANCE_Y).flat_map(|z| {
         (0..NUM_INSTANCE_Y).map(move |x| {
-            let position = cgmath::Vector3 { x: x as f32, y: 0.0, z: z as f32 } - INSTANCE_DISPLACEMENT;
+            let x = NUM_INSTANCES_X * (x as f32 - NUM_INSTANCE_Y as f32 / 2.0);
+            let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCE_Y as f32 / 2.0);
 
+            let position = cgmath::Vector3 { x, y: 0.0, z };
 
-            let rotation = if position.is_zero() {
-                    // this is needed so an object at (0, 0, 0) won't get scaled to zero
-                    // as Quaternions can affect scale if they're not created correctly
-                cgmath::Quaternion::from_axis_angle(cgmath::Vector3::unit_z(), cgmath::Deg(0.0))
-            } else {
-                cgmath::Quaternion::from_axis_angle(position.normalize(), cgmath::Deg(0.0))
-            };
-
+            let rotation = cgmath::Quaternion::from_axis_angle(cgmath::Vector3::unit_z(), cgmath::Deg(0.0));
             Instance {
-                position, rotation,
-            }
-        })
-    }).collect::<Vec<_>>();
+             position, rotation,
+                }
+            })
+        }).collect::<Vec<_>>();
+
 
  
      let instance_data = instances.iter().map(Instance::to_raw).collect::<Vec<_>>();
@@ -307,7 +311,7 @@ impl State {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[Some(Vertex::desc()), Some(InstanceRaw::desc())],
+                buffers: &[Some(ModelVertex::desc()), Some(InstanceRaw::desc())],
                 
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
@@ -379,6 +383,7 @@ impl State {
             instances,
             instance_buffer,
             depth_texture,
+            obj_model,
         })
     }
 
@@ -479,16 +484,17 @@ impl State {
                 timestamp_writes: None,
                 multiview_mask: None,
             });
+            
+            
+
             render_pass.set_pipeline(&self.render_pipeline);
-            render_pass.set_bind_group(0, &self.diffuse_bind_group, &[]);
-
-            render_pass.set_bind_group(1, &self.camera_bind_group, &[]);
-            render_pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
-            render_pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16); 
-
+            
             render_pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
-   
-            render_pass.draw_indexed(0..self.num_indices, 0, 0..self.instances.len() as _); 
+            render_pass.set_pipeline(&self.render_pipeline);
+            render_pass.draw_model_instanced(&self.obj_model, 0..self.instances.len() as u32, &self.camera_bind_group);
+
+
+
             // render_pass.draw(0..self.num_vertices, 0..1);
 
 

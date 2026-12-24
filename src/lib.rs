@@ -11,6 +11,9 @@ pub mod core {
 
     #[path = "model.rs"]
     pub mod model;
+
+    #[path = "ressources.rs"]
+    pub mod ressources;
 }
 
 pub mod engine {
@@ -35,7 +38,7 @@ use winit::{
 };
 
 use crate::core::instance::Instance;
-use crate::core::model::ModelVertex;
+
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
@@ -64,7 +67,8 @@ pub struct State {
     camera_controller: engine::camera::CameraController,
     instances: Vec<Instance>,
     instance_buffer: wgpu::Buffer,
-    depth_texture: engine::texture::Texture
+    depth_texture: engine::texture::Texture,
+    obj_model: core::model::Model,
 }
 
 pub struct App {
