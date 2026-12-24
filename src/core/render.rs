@@ -162,9 +162,10 @@ impl State {
 
         
 
-        let obj_model = ressources::load_model("cube.obj", &device, &queue, &texture_bind_group_layout)
-        .await
-        .unwrap();
+        let obj_model = ressources::load_model("cube.obj", Some("cat.jpeg"), &device, &queue, &texture_bind_group_layout).await?;
+        let model2 = ressources::load_model("cube.obj", None, &device, &queue, &texture_bind_group_layout).await?;
+
+
 
 
 
@@ -235,27 +236,29 @@ impl State {
 
 // --------------INSTANCE---------------
      
-     const NUM_INSTANCES_X: f32 = 3.0;
-     const NUM_INSTANCE_Y: i32 = 2;
-     const INSTANCE_DISPLACEMENT: cgmath::Vector3<f32> = cgmath::Vector3::new(NUM_INSTANCES_X as f32 * 0.5, 0.0, NUM_INSTANCES_X as f32 * 0.5);
 
-
- 
-    
     const SPACE_BETWEEN: f32 = 3.0;
-    let instances = (0..NUM_INSTANCE_Y).flat_map(|z| {
-        (0..NUM_INSTANCE_Y).map(move |x| {
-            let x = NUM_INSTANCES_X * (x as f32 - NUM_INSTANCE_Y as f32 / 2.0);
-            let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCE_Y as f32 / 2.0);
+    const NUM_INSTANCES_X: u32 = 10;
+    const NUM_INSTANCE_Y: u32 = 2;
 
-            let position = cgmath::Vector3 { x, y: 0.0, z };
+    let instances = (0..NUM_INSTANCE_Y)
+        .flat_map(|z| {
+            (0..NUM_INSTANCES_X).map(move |x| {
+                let x = SPACE_BETWEEN * (x as f32 - NUM_INSTANCES_X as f32 / 2.0);
+                let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCE_Y as f32 / 2.0);
 
-            let rotation = cgmath::Quaternion::from_axis_angle(cgmath::Vector3::unit_z(), cgmath::Deg(0.0));
-            Instance {
-             position, rotation,
-                }
+                let position = cgmath::Vector3 { x, y: 0.0, z };
+
+                let rotation = cgmath::Quaternion::from_axis_angle(
+                    cgmath::Vector3::unit_z(),
+                    cgmath::Deg(0.0),
+                );
+
+                Instance { position, rotation }
             })
-        }).collect::<Vec<_>>();
+        })
+        .collect::<Vec<_>>();
+
 
 
  

@@ -66,6 +66,7 @@ pub async fn load_texture(
 
 pub async fn load_model(
     file_name: &str,
+    texture_override: Option<&str>,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     layout: &wgpu::BindGroupLayout,
@@ -89,9 +90,14 @@ pub async fn load_model(
     .await?;
 
     let mut materials = Vec::new();
+
     for m in obj_materials? {
         
-    let diffuse_texture = load_texture(m.diffuse_texture.as_deref().expect("material has no diffuse texture"),device,queue,).await?;
+            let texture_name = texture_override
+            .or(m.diffuse_texture.as_deref())
+            .ok_or_else(|| anyhow::anyhow!("material {} has no texture", m.name))?;
+
+            let diffuse_texture = load_texture(texture_name, device, queue).await?;
     let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             layout,
             entries: &[
