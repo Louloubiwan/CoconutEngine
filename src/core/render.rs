@@ -1,21 +1,17 @@
 use crate::State;
 
-use crate::core::vertex_buffer::*;
 use crate::core::instance::*;
+use crate::core::vertex_buffer::*;
 
-use crate::engine::texture::*;
-use crate::engine::camera::*;
 use crate::core::model::*;
 use crate::core::ressources;
+use crate::engine::camera::*;
+use crate::engine::texture::*;
 
-
-use std::sync::Arc;
-use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode, window::Window};
-use wgpu::util::DeviceExt;
 use cgmath::prelude::*;
-
-
-
+use std::sync::Arc;
+use wgpu::util::DeviceExt;
+use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode, window::Window};
 
 impl State {
     pub async fn new(window: Arc<Window>) -> anyhow::Result<State> {
@@ -58,10 +54,8 @@ impl State {
                 memory_hints: Default::default(),
                 trace: wgpu::Trace::Off,
                 default_queue: wgpu::QueueDescriptor::default(),
-            }).await?;
-
-
-
+            })
+            .await?;
 
         let surface_caps = surface.get_capabilities(&adapter);
         let surface_format = surface_caps
@@ -82,14 +76,11 @@ impl State {
 
         let limits = adapter.limits();
         let caps = surface.get_capabilities(&adapter);
-       
+
         println!("GPU INFO : {:?}", adapter.get_info());
 
         //println!("INFO GPU : {:?}", caps);
         //println!("MAX RESOLUTION : {:?}", limits);
-
-
-
 
         // This defines how the surface and its rendered frames will be configured.
         // We define its width, height and presentation mode.
@@ -107,16 +98,14 @@ impl State {
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
             color_space: wgpu::SurfaceColorSpace::Auto,
-       
-         };
+        };
 
         let diffuse_bytes = include_bytes!("../assets/cat.jpeg"); // load texture
-        let diffuse_texture = Texture::from_bytes(&device, &queue, diffuse_bytes, "../assets/cat.jpeg").unwrap();
-
-
+        let diffuse_texture =
+            Texture::from_bytes(&device, &queue, diffuse_bytes, "../assets/cat.jpeg").unwrap();
 
         // ----------------- TEXTURE--------------------
-     
+
         // define how it can be accessible by shaders
         let texture_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -143,40 +132,39 @@ impl State {
                 label: Some("texture_bind_group_layout"),
             });
 
-         let diffuse_bind_group = device.create_bind_group(
-            &wgpu::BindGroupDescriptor {
-              layout: &texture_bind_group_layout,
-              entries: &[
+        let diffuse_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &texture_bind_group_layout,
+            entries: &[
                 wgpu::BindGroupEntry {
-                  binding: 0,
-                  resource: wgpu::BindingResource::TextureView(&diffuse_texture.view),
-                  },
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&diffuse_texture.view),
+                },
                 wgpu::BindGroupEntry {
-                  binding: 1,
-                  resource: wgpu::BindingResource::Sampler(&diffuse_texture.sampler),
-                }],
-           label: Some("diffuse_bind_group"),
-           }
-        );
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&diffuse_texture.sampler),
+                },
+            ],
+            label: Some("diffuse_bind_group"),
+        });
 
         let depth_texture = Texture::create_depth_texture(&device, &config, "depth_texture");
-
-        
 
         // -----------------MODEL-----------
         //
         //
 
-
-        let obj_model = ressources::load_model("cube.obj", Some("T_Asphalt1_BC.PNG"), &device, &queue, &texture_bind_group_layout).await?;
-       
-       
+        let obj_model = ressources::load_model(
+            "scp_november2010.obj",
+            Some("Bod4y1_diff.png"),
+            &device,
+            &queue,
+            &texture_bind_group_layout,
+        )
+        .await?;
 
         // ------------------------------------------------
         // -------------CAMERA-----------
 
-
-        
         let camera = Camera {
             // position the camera 1 unit up and 2 units back
             // +z is out of the screen
@@ -189,126 +177,100 @@ impl State {
             fovy: 45.0,
             znear: 0.1,
             zfar: 100.0,
-        
         };
-
 
         let mut camera_uniform = CameraUniform::new();
         camera_uniform.update_view_proj(&camera);
 
         let camera_controller = CameraController::new(0.025);
 
-        let camera_buffer = device.create_buffer_init( &wgpu::util::BufferInitDescriptor {
+        let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Camera Buffer"),
             contents: bytemuck::cast_slice(&[camera_uniform]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            }
-        );
-
-        let camera_bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            entries: &[
-            wgpu::BindGroupLayoutEntry {
-             binding: 0,
-             visibility: wgpu::ShaderStages::VERTEX,
-             ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-
-                    }
-                ],
-                label: Some("camera_bind_group"),
         });
 
-        
+        let camera_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                }],
+                label: Some("camera_bind_group"),
+            });
+
         let camera_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        layout: &camera_bind_group_layout,
-        entries: &[
-            wgpu::BindGroupEntry {
+            layout: &camera_bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
                 binding: 0,
                 resource: camera_buffer.as_entire_binding(),
-             }
-        ],
-        label: Some("camera_bind_group"),
+            }],
+            label: Some("camera_bind_group"),
         });
 
+        // --------------INSTANCE---------------
 
+        const SPACE_BETWEEN: f32 = 3.0;
+        const NUM_INSTANCES_X: u32 = 1;
+        const NUM_INSTANCE_Y: u32 = 1;
 
-// --------------INSTANCE---------------
-     
+        let instances = (0..NUM_INSTANCE_Y)
+            .flat_map(|z| {
+                (0..NUM_INSTANCES_X).map(move |x| {
+                    let x = SPACE_BETWEEN * (x as f32 - NUM_INSTANCES_X as f32 / 2.0);
+                    let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCE_Y as f32 / 2.0);
 
-    const SPACE_BETWEEN: f32 = 3.0;
-    const NUM_INSTANCES_X: u32 = 3;
-    const NUM_INSTANCE_Y: u32 = 1;
+                    let position = cgmath::Vector3 { x, y: 0.0, z };
 
-    let instances = (0..NUM_INSTANCE_Y)
-        .flat_map(|z| {
-            (0..NUM_INSTANCES_X).map(move |x| {
-                let x = SPACE_BETWEEN * (x as f32 - NUM_INSTANCES_X as f32 / 2.0);
-                let z = SPACE_BETWEEN * (z as f32 - NUM_INSTANCE_Y as f32 / 2.0);
+                    let rotation = cgmath::Quaternion::from_axis_angle(
+                        cgmath::Vector3::unit_z(),
+                        cgmath::Deg(0.0),
+                    );
 
-                let position = cgmath::Vector3 { x, y: 0.0, z };
-
-                let rotation = cgmath::Quaternion::from_axis_angle(
-                    cgmath::Vector3::unit_z(),
-                    cgmath::Deg(0.0),
-                );
-
-                Instance { position, rotation }
+                    Instance { position, rotation }
+                })
             })
-        })
-        .collect::<Vec<_>>();
+            .collect::<Vec<_>>();
 
+        let instance_data = instances.iter().map(Instance::to_raw).collect::<Vec<_>>();
+        let instance_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Instance Buffer"),
+            contents: bytemuck::cast_slice(&instance_data),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
 
-
- 
-     let instance_data = instances.iter().map(Instance::to_raw).collect::<Vec<_>>();
-     let instance_buffer = device.create_buffer_init(
-     &wgpu::util::BufferInitDescriptor {
-         label: Some("Instance Buffer"),
-         contents: bytemuck::cast_slice(&instance_data),
-         usage: wgpu::BufferUsages::VERTEX,
-         }
-     );
-        
-        
-
-
-
-       // ------------SHADERS-------------------------
+        // ------------SHADERS-------------------------
         let _modes = &surface_caps.present_modes;
         let shader = device.create_shader_module(wgpu::include_wgsl!("shaders/main.wgsl"));
-        let render_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Render Pipeline Layout"),
-            bind_group_layouts: &[
-            Some(&texture_bind_group_layout),
-            Some(&camera_bind_group_layout)
-            ],
-            immediate_size: 0,
-
-        });
+        let render_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Render Pipeline Layout"),
+                bind_group_layouts: &[
+                    Some(&texture_bind_group_layout),
+                    Some(&camera_bind_group_layout),
+                ],
+                immediate_size: 0,
+            });
 
         //-----------BUFFERS---------------------------
         let num_vertices = VERTICES.len() as u32; // number of vertices we will use
-        let vertex_buffer = device.create_buffer_init(
-            &wgpu::util::BufferInitDescriptor {
-                label: Some("Vertex Buffer"),
-                contents: bytemuck::cast_slice(VERTICES),
-                usage: wgpu::BufferUsages::VERTEX,
-                }
-            );
-        let index_buffer = device.create_buffer_init(
-            &wgpu::util::BufferInitDescriptor {
-                label: Some("Index Buffer"),
-                contents: bytemuck::cast_slice(INDICES),
-                usage: wgpu::BufferUsages::INDEX,
-            }
-        );
+        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Vertex Buffer"),
+            contents: bytemuck::cast_slice(VERTICES),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Index Buffer"),
+            contents: bytemuck::cast_slice(INDICES),
+            usage: wgpu::BufferUsages::INDEX,
+        });
         let num_indices = INDICES.len() as u32;
-
-
 
         let render_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Render Pipeline"),
@@ -317,10 +279,9 @@ impl State {
                 module: &shader,
                 entry_point: Some("vs_main"),
                 buffers: &[Some(ModelVertex::desc()), Some(InstanceRaw::desc())],
-                
+
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
-            
 
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -346,12 +307,12 @@ impl State {
                 // Requires Features::CONSERVATIVE_RASTERIZATION
                 conservative: false,
             },
-    
+
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: Texture::DEPTH_FORMAT,
                 depth_write_enabled: Some(true),
-                depth_compare: Some(wgpu::CompareFunction::Less), 
-                stencil: wgpu::StencilState::default(), 
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: wgpu::StencilState::default(),
 
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -400,20 +361,20 @@ impl State {
             self.camera.aspect = self.config.width as f32 / self.config.height as f32;
             self.surface.configure(&self.device, &self.config);
             self.is_surface_configured = true;
-            self.depth_texture = Texture::create_depth_texture(&self.device, &self.config, "depth_texture");
+            self.depth_texture =
+                Texture::create_depth_texture(&self.device, &self.config, "depth_texture");
         }
     }
 
     // Escape exit the app
 
-   pub fn handle_key(&mut self, event_loop: &ActiveEventLoop, code: KeyCode, is_pressed: bool) {
+    pub fn handle_key(&mut self, event_loop: &ActiveEventLoop, code: KeyCode, is_pressed: bool) {
         if code == KeyCode::Escape && is_pressed {
             event_loop.exit();
         } else {
             self.camera_controller.handle_key(code, is_pressed);
         }
     }
-
 
     pub fn handle_mouse_moved(&mut self, _position: winit::dpi::PhysicalPosition<f64>) {
         println!("MOUSE MOVED");
@@ -473,37 +434,32 @@ impl State {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                
-               
-               depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                 view: &self.depth_texture.view,
-                 depth_ops: Some(wgpu::Operations {
-                   load: wgpu::LoadOp::Clear(1.0),
-                   store: wgpu::StoreOp::Store,
-                  }),
-                  stencil_ops: None,
-                }),
 
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.depth_texture.view,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
 
                 occlusion_query_set: None,
                 timestamp_writes: None,
                 multiview_mask: None,
             });
-            
-            
 
             render_pass.set_pipeline(&self.render_pipeline);
-            
+
             render_pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
             render_pass.set_pipeline(&self.render_pipeline);
-            render_pass.draw_model_instanced(&self.obj_model, 0..self.instances.len() as u32, &self.camera_bind_group);
-             
-
-
+            render_pass.draw_model_instanced(
+                &self.obj_model,
+                0..self.instances.len() as u32,
+                &self.camera_bind_group,
+            );
 
             // render_pass.draw(0..self.num_vertices, 0..1);
-
-
         }
 
         // submit will accept anything that implements IntoIter
@@ -514,8 +470,12 @@ impl State {
     }
 
     pub fn update(&mut self) {
-    self.camera_controller.update_camera(&mut self.camera);
-    self.camera_uniform.update_view_proj(&self.camera);
-    self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[self.camera_uniform])); 
+        self.camera_controller.update_camera(&mut self.camera);
+        self.camera_uniform.update_view_proj(&self.camera);
+        self.queue.write_buffer(
+            &self.camera_buffer,
+            0,
+            bytemuck::cast_slice(&[self.camera_uniform]),
+        );
     }
 }
